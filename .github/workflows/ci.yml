@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Lazarus LPK XML and OPM manifest JSON
+        run: |
+          python3 -c "
+          import json, xml.etree.ElementTree as ET
+          tree = ET.parse('paymos_sdk.lpk')
+          root = tree.getroot()
+          pkg = root.find('Package')
+          assert pkg is not None and pkg.attrib.get('Version') == '5', 'Expected LPK Version 5'
+          assert pkg.find('Type').attrib.get('Value') == 'RunTimeOnly', 'Expected RunTimeOnly'
+          opm = json.loads(open('opm/update_paymos_sdk.json', encoding='utf-8').read())
+          assert opm['UpdatePackageData']['Name'] == 'PaymosSDK'
+          assert len(opm['UpdateLazPackages']) == 1
+          assert opm['UpdateLazPackages'][0]['Name'] == 'paymos_sdk.lpk'
+          print('LPK XML and OPM JSON validated successfully')
+          "
+
+      - name: Install FreePascal Compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl fp-units-net fp-units-base libc6-dev
+          fpc -iV
+
+      - name: Compile PaymosSDK units and test runner (warnings as errors + runtime checks)
+        run: |
+          mkdir -p build
+          fpc -Mobjfpc -Sh -vewnh -Sew -Cr -Co -gh -Fusrc -FUbuild -obuild/paymos_tests tests/paymos_tests.lpr
+
+      - name: Run conformance and security test suite
+        run: ./build/paymos_tests tests/fixtures/contract.json

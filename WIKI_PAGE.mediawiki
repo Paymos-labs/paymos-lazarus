@@ -1,0 +1,77 @@
+{{Package
+|Name=PaymosSDK
+|Description=Zero-dependency FreePascal and Lazarus Merchant API v1 SDK for Paymos
+|Author=Paymos Labs (Alex Volkov <alex@paymos.io>)
+|License=MIT
+|Status=Stable
+|Version=0.1.0
+|Homepage=https://paymos.io/docs/server-sdks
+|Repository=https://github.com/Paymos-labs/paymos-lazarus
+|OPM=Yes
+}}
+
+'''PaymosSDK''' (<code>paymos_sdk.lpk</code>) is a zero-dependency runtime package for FreePascal (<code>{$mode objfpc}{$H+}</code>) and Lazarus targeting the [https://paymos.io Paymos] Merchant API v1.
+
+Paymos is a custodial crypto payment processor with unified double-entry merchant balances per asset (kept separately in the Paymos ledger) and self-serve onboarding with no KYC/KYB gating Sandbox or Production at sign-up. It accepts 4 stablecoins (<code>USDT</code>, <code>USDC</code>, <code>USD1</code>, <code>DAI</code>) and gold-backed <code>XAUT</code> across 13 mainnet deposit networks (11 Payment Channel and withdrawal networks; <code>NEAR</code> and <code>SUI</code> are deposit-only) with 45 ISO 4217 fiat pricing currencies, a 1.0% standard incoming processing fee (0.3% on request), and 0% Paymos withdrawal commission (disclosed subsidised network fee only).
+
+== Features ==
+* Pure Object Pascal implementation requiring only the standard FPC RTL and FCL (<code>SysUtils</code>, <code>Classes</code>, <code>DateUtils</code>, <code>fpjson</code>, <code>jsonparser</code>, <code>fphttpclient</code>, <code>opensslsockets</code>).
+* RFC 6234 SHA-256, RFC 2104 HMAC-SHA256, RFC 4648 Base64, RFC 3986 query canonicalization, and constant-time comparison (<code>PaymosCrypto</code>).
+* Canonical HMAC-SHA256 request signing (<code>Authorization: HMAC-SHA256 {api_key}:{base64}</code> and <code>X-Request-Timestamp</code>) targeting the single shared host <code>https://api.paymos.io</code> with raw and multi-pass percent-decoded route-vs-role/environment guards (<code>PaymosAuth</code>).
+* Strict Hosted Checkout URL allowlist limited to <code>https://checkout.paymos.io/invoice/{id}</code> and <code>https://pay.paymos.io/i/{id}</code>.
+* Constant-time <code>X-Webhook-Signature</code> verification with zero-downtime secret rotation (<code>whsec_*</code>), replay window enforcement, and RFC 9110 header checks (<code>PaymosWebhook</code>).
+* RFC 9457 <code>ProblemDetails</code> support and strictly linear <code>O(N)</code> fail-closed secret redaction (<code>PaymosRedactor</code>).
+* Validated JSON request builders for invoices, cancellations, payment channels, refunds, and withdrawals (<code>PaymosPayloads</code>).
+* Hardened <code>TFPHTTPClient</code> wrapper with <code>AllowRedirect := False</code>, bounded response reads, monotonic timeouts, retries, cursor pagination, and injectable test transports (<code>PaymosClient</code>).
+
+== Installation ==
+=== Via Online Package Manager (OPM) ===
+# Open Lazarus and choose '''Package''' -> '''Online Package Manager'''.
+# Search for '''PaymosSDK''' and select <code>paymos_sdk.lpk</code>.
+# Click '''Install''' and add <code>paymos_sdk</code> to your project's required packages.
+
+=== From Source ===
+<syntaxhighlight lang="bash">
+git clone https://github.com/Paymos-labs/paymos-lazarus.git
+fpc -Mobjfpc -Sh -vewnh -Sew -Fusrc -FUbuild -obuild/paymos_tests tests/paymos_tests.lpr
+./build/paymos_tests tests/fixtures/contract.json
+</syntaxhighlight>
+
+== Example ==
+<syntaxhighlight lang="pascal">
+uses
+  SysUtils, PaymosPayloads, PaymosClient;
+
+var
+  Opts: TPaymosClientOptions;
+  Client: TPaymosClient;
+  Req: TPaymosCreateInvoiceRequest;
+begin
+  Opts := PaymosDefaultClientOptions(
+    GetEnvironmentVariable('PAYMOS_API_KEY'),
+    GetEnvironmentVariable('PAYMOS_API_SECRET')
+  );
+  Client := TPaymosClient.Create(Opts);
+  try
+    Req := PaymosNewCreateInvoiceRequest('prj_1', '25.00', 'USD', 'order-42');
+    WriteLn(Client.CreateInvoice(Req));
+  finally
+    Client.Free;
+  end;
+end;
+</syntaxhighlight>
+
+== External Links ==
+* [https://paymos.io Paymos Homepage]
+* [https://paymos.io/docs/overview API Overview]
+* [https://paymos.io/docs/server-sdks Server SDKs Documentation]
+* [https://paymos.io/docs/webhooks/verify Webhook Verification Guide]
+* [https://paymos.io/docs/supported-currencies Supported Currencies]
+* [https://paymos.io/docs/testing Sandbox Testing]
+* [https://paymos.io/docs/errors/codes Error Codes (RFC 9457)]
+* [https://paymos.io/pricing Pricing]
+* [https://github.com/Paymos-labs/paymos-lazarus Source Repository on GitHub]
+
+[[Category:Components]]
+[[Category:Online Package Manager]]
+[[Category:Networking]]

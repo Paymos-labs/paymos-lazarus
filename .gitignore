@@ -1,0 +1,14 @@
+# Compiled FreePascal / Lazarus artifacts
+*.o
+*.ppu
+*.a
+*.compiled
+*.or
+*.res
+*.exe
+*.dbg
+*.lps
+lib/
+build/
+backup/
+tests/paymos_tests

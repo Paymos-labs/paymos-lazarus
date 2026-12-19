@@ -1,0 +1,15 @@
+{
+  "UpdatePackageData": {
+    "DisableInOPM": false,
+    "DownloadZipURL": "https://github.com/Paymos-labs/paymos-lazarus/archive/refs/tags/v0.1.0.zip",
+    "Name": "PaymosSDK"
+  },
+  "UpdateLazPackages": [
+    {
+      "ForceNotify": false,
+      "InternalVersion": 1,
+      "Name": "paymos_sdk.lpk",
+      "Version": "0.1.0.0"
+    }
+  ]
+}
